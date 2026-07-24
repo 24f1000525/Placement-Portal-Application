@@ -1,30 +1,231 @@
-# Placement-Portal-Application
-Placement Portal Application – V2 is a full-stack campus recruitment management system built using Flask, Vue.js, SQLite, Redis, and Celery. The platform streamlines the entire placement workflow by connecting students, companies, and the institute placement cell through a secure role-based application.
+# 🎓 Placement Portal Application – V2
 
-The system enables companies to register, create placement drives, manage applications, shortlist candidates, schedule interviews, and publish final results after admin approval. Students can create profiles, upload resumes, explore eligible placement drives, apply for jobs, and track their application status and placement history. The admin oversees the complete recruitment process by approving companies and placement drives, managing users, monitoring applications, generating reports, and maintaining placement statistics.
+A full-stack **Placement Portal Application** that digitizes and streamlines the campus recruitment process for educational institutions. The platform enables **Admins**, **Companies**, and **Students** to efficiently manage placement activities through a secure, role-based system.
 
-The application includes asynchronous background jobs for daily deadline reminders, automated monthly placement reports, and CSV export of student application history. Redis-based caching is used to optimize API performance and improve response times, while Celery handles scheduled and long-running tasks efficiently.
+Built using **Flask**, **Vue.js**, **SQLite**, **Redis**, and **Celery**, the application automates company approvals, placement drive management, student applications, interview scheduling, notifications, and reporting.
 
-Features
-🔐 Role-based authentication (Admin, Company, Student)
-🏢 Company registration and approval workflow
-🎯 Placement drive creation and management
-👨‍🎓 Student registration, profile management, and resume upload
-📄 Placement application tracking with status updates
-✅ Eligibility validation and duplicate application prevention
-🔍 Search and filtering for companies, students, and placement drives
-📊 Admin dashboard with placement statistics and reports
-📧 Automated daily reminders and monthly email reports
-📁 Asynchronous CSV export using Celery
-⚡ Redis caching for improved application performance
-🗄️ Programmatic SQLite database creation using SQLAlchemy
-Tech Stack
-Backend: Flask, Flask-REST API, SQLAlchemy
-Frontend: Vue.js, Bootstrap
-Database: SQLite
-Caching: Redis
-Background Jobs: Celery + Redis
-Authentication: Flask Security / JWT
-Email & Notifications: SMTP / Google Chat Webhooks
+---
 
-This project demonstrates modern full-stack web development practices, including RESTful API design, role-based access control, asynchronous task processing, caching, database modelling, and scalable application architecture for campus placement management.
+## 🚀 Features
+
+### 👨‍💼 Admin (Institute Placement Cell)
+- Secure admin authentication
+- Approve or reject company registrations
+- Approve or reject placement drives
+- Manage students, companies, and applications
+- Blacklist or deactivate users and companies
+- Search students and companies
+- View placement statistics and reports
+- Dashboard with placement insights
+
+### 🏢 Company
+- Register company profile
+- Create and manage placement drives
+- View applicants for each drive
+- Shortlist candidates
+- Update application status
+- Schedule interviews
+- Publish final selection results
+
+### 👨‍🎓 Student
+- Register and manage profile
+- Upload resume
+- Browse approved placement drives
+- Eligibility-based drive filtering
+- Apply for placement drives
+- Track application status
+- View placement history
+- Export application history as CSV
+
+---
+
+## ✨ Key Functionalities
+
+- 🔐 Role-Based Authentication (Admin, Company, Student)
+- 📋 Placement Drive Management
+- 📄 Student Application Tracking
+- ✅ Eligibility Validation
+- 🚫 Duplicate Application Prevention
+- 🔍 Search & Filtering
+- 📊 Placement Analytics Dashboard
+- 📁 CSV Export (Async)
+- 📧 Automated Email Notifications
+- ⚡ Redis Caching
+- 🔄 Background Task Processing using Celery
+
+---
+
+## ⚙️ Scheduled Background Jobs
+
+### 📅 Daily Reminder Job
+Automatically sends reminders to students about upcoming application deadlines via Email, SMS, or Google Chat Webhooks.
+
+### 📈 Monthly Placement Report
+Generates a monthly HTML placement report containing:
+- Total placement drives conducted
+- Student applications
+- Selected students
+- Overall placement statistics
+
+The report is automatically emailed to the admin on the first day of every month.
+
+### 📂 CSV Export
+Students can export their complete placement application history. The export is processed asynchronously using Celery, and users receive a notification once the file is ready.
+
+---
+
+## 🛠️ Tech Stack
+
+### Backend
+- Flask
+- Flask REST API
+- SQLAlchemy
+- Flask Authentication / JWT
+
+### Frontend
+- Vue.js
+- Bootstrap
+
+### Database
+- SQLite
+
+### Caching
+- Redis
+
+### Background Jobs
+- Celery
+- Redis
+
+### Notifications
+- SMTP Email
+- Google Chat Webhooks
+
+---
+
+## 📌 Core Modules
+
+- User Authentication
+- Role-Based Access Control
+- Company Management
+- Placement Drive Management
+- Student Profile Management
+- Resume Upload
+- Application Management
+- Interview Scheduling
+- Selection Management
+- Reports & Analytics
+- Search & Filtering
+- Background Jobs
+- Caching
+
+---
+
+## 📂 Project Structure
+
+```
+Placement-Portal-V2/
+│
+├── backend/
+│   ├── models/
+│   ├── controllers/
+│   ├── routes/
+│   ├── services/
+│   ├── workers/
+│   ├── config.py
+│   └── app.py
+│
+├── frontend/
+│   ├── src/
+│   ├── components/
+│   ├── views/
+│   ├── router/
+│   └── assets/
+│
+├── database/
+├── static/
+├── templates/
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## 📊 Application Workflow
+
+```text
+Company Registration
+        │
+        ▼
+Admin Approval
+        │
+        ▼
+Create Placement Drive
+        │
+        ▼
+Admin Approval
+        │
+        ▼
+Students View Eligible Drives
+        │
+        ▼
+Apply for Drive
+        │
+        ▼
+Company Reviews Applications
+        │
+        ▼
+Shortlisting
+        │
+        ▼
+Interview Scheduling
+        │
+        ▼
+Final Selection
+```
+
+---
+
+## 🔒 Authentication
+
+- Admin Login
+- Company Registration & Login
+- Student Registration & Login
+- Role-Based Authorization
+- Protected REST APIs
+- Secure Session/JWT Authentication
+
+---
+
+## 📈 Performance Optimizations
+
+- Redis API Caching
+- Cache Expiration
+- Asynchronous Background Processing
+- Optimized Database Queries
+- Efficient REST API Design
+
+---
+
+## 🎯 Learning Outcomes
+
+This project demonstrates:
+
+- Full-Stack Web Development
+- RESTful API Design
+- Database Modelling with SQLAlchemy
+- Authentication & Authorization
+- Vue.js Component Architecture
+- Redis Caching
+- Celery Background Processing
+- Scheduled Tasks
+- File Export
+- Email Automation
+- Campus Recruitment Workflow Automation
+
+---
+
+## 👨‍💻 Developed By
+
+**Prasun Kumar**
+
+If you found this project useful, don't forget to ⭐ the repository!
