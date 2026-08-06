@@ -11,6 +11,9 @@ class User(db.Model, UserMixin):
     active = db.Column(db.Boolean(), default=True)
     fs_uniquifier = db.Column(db.String(255), unique=True, nullable=False)
     fs_token_uniquifier = db.Column(db.String(255), unique=True, nullable=False)
+    # Relationships
+    student = db.relationship('Student', backref='user', uselist=False)
+    company = db.relationship('Company', backref='user', uselist=False)
 
 class Role(db.Model, RoleMixin):
     id = db.Column(db.Integer(), primary_key=True)
@@ -24,7 +27,7 @@ class UserRoles(db.Model):
 
 class Student(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False,unique=True)
     first_name = db.Column(db.String(80), nullable=False)
     last_name = db.Column(db.String(80), nullable=False)
     roll_number = db.Column(db.String(20), unique=True, nullable=False)
@@ -38,9 +41,14 @@ class Student(db.Model):
     dob = db.Column(db.Date, nullable=True)
     is_blacklisted = db.Column(db.Boolean, default=False)
 
+    # Relationships
+    applications = db.relationship('Application', backref='student')
+
+    
+
 class Company(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, unique=True)
     company_name = db.Column(db.String(80), nullable=False)
     hr_name = db.Column(db.String(80), nullable=False)
     hr_email = db.Column(db.String(120), unique=True, nullable=False)
@@ -50,6 +58,10 @@ class Company(db.Model):
     address = db.Column(db.String(255), nullable=True)
     approval_status = db.Column(db.String(20), default='Pending')  # Pending, Approved, Rejected
     is_blacklisted = db.Column(db.Boolean, default=False)
+    # Relationships
+    placement_drives = db.relationship('PlacementDrive', backref='company')
+
+    
 
 
 class PlacementDrive(db.Model):
@@ -64,14 +76,19 @@ class PlacementDrive(db.Model):
     application_deadline = db.Column(db.Date, nullable=False)
     interview_date = db.Column(db.Date, nullable=True)
     status = db.Column(db.String(20), default='Open')  # Open, Closed, Completed
+    # Relationships
+    applications = db.relationship('Application', backref='placement_drive')
+    drive_eligibility = db.relationship('DriveEligibility', backref='placement_drive', uselist=False)
 
 class DriveEligibility(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    placement_drive_id = db.Column(db.Integer, db.ForeignKey('placement_drive.id'), nullable=False)
+    placement_drive_id = db.Column(db.Integer, db.ForeignKey('placement_drive.id'), nullable=False,unique=True)
     min_cgpa = db.Column(db.Float, nullable=False)
     graduating_year = db.Column(db.Integer, nullable=False)
     backlog_allowed = db.Column(db.Boolean, default=True)
     min_percentage = db.Column(db.Float, nullable=True)  # Optional field for percentage criteria 
+    #Relationships
+    eligible_branches = db.relationship('EligibleBranch', backref='drive_eligibility')
 
 class EligibleBranch(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -85,5 +102,6 @@ class Application(db.Model):
     application_date = db.Column(db.Date, nullable=False)
     status = db.Column(db.String(20), default='Applied')  # Applied, Shortlisted, Rejected, Selected
     remarks = db.Column(db.Text, nullable=True)  # Optional field for remarks or feedback
+    
     
     
