@@ -1,0 +1,45 @@
+from flask import Flask
+from flask_security import Security
+from flask_security.utils import hash_password
+from flask_cors import CORS
+from flask_restful import Api
+
+
+from controllers.database import db
+from controllers.config import config
+from controllers.user_datastore import user_datastore
+
+def create_app():
+    app = Flask(__name__)
+    app.config.from_object(config)
+
+    # Initialize extensions
+    db.init_app(app)
+    security = Security(app, user_datastore)
+    CORS(app)
+    api = Api(app ,prefix='/api')
+
+    with app.app_context():
+        # Create database tables if they don't exist
+        db.create_all()
+
+        admin_role = user_datastore.find_or_create_role(name='admin', description='Administrator')
+        student_role = user_datastore.find_or_create_role(name='student', description='Student')
+        company_role = user_datastore.find_or_create_role(name='company', description='Company')
+
+        # Create an admin user if it doesn't exist
+        if not user_datastore.find_user(email='admin@example.com'):
+            user_datastore.create_user(
+                username='admin', 
+                email='admin@example.com', 
+                password=hash_password('password'), 
+                roles=[admin_role]
+                )
+        db.session.commit()
+
+    return app,api
+
+app, api = create_app()
+
+if __name__ == '__main__':
+    app.run(debug=True)
