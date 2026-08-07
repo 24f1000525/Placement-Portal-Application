@@ -17,7 +17,7 @@ def create_app():
     db.init_app(app)
     security = Security(app, user_datastore)
     CORS(app)
-    api = Api(app ,prefix='/api')
+    api = Api(app,prefix='/api')
 
     with app.app_context():
         # Create database tables if they don't exist
@@ -40,6 +40,11 @@ def create_app():
     return app,api
 
 app, api = create_app()
+
+from controllers.authentication_api import *
+api.add_resource(LoginAPI, '/login')
+api.add_resource(LogoutAPI, '/logout')
+api.add_resource(RegisterAPI, '/register')
 
 if __name__ == '__main__':
     app.run(debug=True)
