@@ -45,6 +45,8 @@ from controllers.authentication_api import *
 api.add_resource(LoginAPI, '/login')
 api.add_resource(LogoutAPI, '/logout')
 api.add_resource(RegisterAPI, '/register')
+api.add_resource(CheckEmailAPI, '/check_email')
+api.add_resource(CheckUsernameAPI, '/check_username')
 
 if __name__ == '__main__':
     app.run(debug=True)
