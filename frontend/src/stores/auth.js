@@ -36,5 +36,5 @@ export const useAuthStore = defineStore('auth', () => {
     return user.value ? user.value.username : null
   }
 
-  return { isAuthenticated, setUserCred, ClearAuthData, getAuthToken, getUserEmail, getUserRole, getUsername,user }
+  return { isAuthenticated, setUserCred, ClearAuthData, getAuthToken, getUserEmail, getUserRole, getUsername }
 })

@@ -28,7 +28,7 @@ import { RouterLink,RouterView } from 'vue-router'
           <div class="row align-items-center g-5">
             <div class="col-lg-7">
               <span class="badge text-bg-light text-primary border px-3 py-2 rounded-pill mb-3">PLACEMENT SEASON 2026</span>
-              <h1 class="display-3 fw-bold lh-sm">Your next opportunity starts here.</h1>
+              <h1 class="display-3 fw-bold lh-sm">Your next <span class="text-primary">opportunity</span> starts here.</h1>
               <p class="lead text-secondary mt-3 mb-4 col-lg-10">Discover internships and graduate roles, sharpen your skills, and take your first confident step into the world of work.</p>
               <div class="d-flex flex-wrap gap-3"><a href="#jobs" class="btn btn-primary btn-lg px-4">Explore opportunities</a><a href="#services" class="btn btn-outline-primary btn-lg px-4">How it works</a></div>
               <div class="d-flex flex-wrap gap-4 mt-5 text-secondary small"><span><strong class="text-dark d-block fs-4">300+</strong>Hiring companies</span><span><strong class="text-dark d-block fs-4">1,250</strong>Open roles</span><span><strong class="text-dark d-block fs-4">92%</strong>Placement success</span></div>
