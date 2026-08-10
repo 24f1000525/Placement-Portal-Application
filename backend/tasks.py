@@ -102,7 +102,9 @@ def generate_csv_export(job_id):
         filename = f"{job.export_type}_history_{job.id}.csv"
         with open(os.path.join(export_dir, filename), "w", newline="", encoding="utf-8") as stream: stream.write(buffer.getvalue())
         job.status, job.file_path, job.completed_at = "Completed", f"/static/exports/{filename}", datetime.utcnow(); db.session.commit()
-        _email(job.user.email, "Your placement history export is ready", f"<p>Your CSV export is ready: <a href='{job.file_path}'>Download CSV</a>.</p>")
+        download_url = f"{current_app.config['PUBLIC_BASE_URL']}{job.file_path}"
+        logger.info("CSV export %s is available at %s", job.id, download_url)
+        _email(job.user.email, "Your placement history export is ready", f"<p>Your CSV export is ready: <a href='{download_url}'>Download CSV</a>.</p>")
         return {"job_id": job.id, "file_path": job.file_path}
     except Exception as exc:
         db.session.rollback(); job.status, job.error = "Failed", str(exc); db.session.commit(); logger.exception("CSV export failed")

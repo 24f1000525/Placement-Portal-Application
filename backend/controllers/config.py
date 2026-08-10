@@ -15,3 +15,5 @@ class config:
     MAIL_PORT = int(os.getenv("MAIL_PORT", "1025"))
     MAIL_SENDER = os.getenv("MAIL_SENDER", "placements@talentnest.local")
     ADMIN_REPORT_EMAIL = os.getenv("ADMIN_REPORT_EMAIL", "admin@example.com")
+    # The externally reachable Flask server URL, used in links sent by workers.
+    PUBLIC_BASE_URL = (os.getenv("PUBLIC_BASE_URL") or "http://localhost:5000").rstrip("/")

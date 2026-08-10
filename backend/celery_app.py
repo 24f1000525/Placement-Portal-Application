@@ -4,7 +4,12 @@ from app import create_app
 
 
 flask_app, _ = create_app()
-celery = Celery("placement_portal", broker=flask_app.config["CELERY_BROKER_URL"], backend=flask_app.config["CELERY_RESULT_BACKEND"])
+celery = Celery(
+    "placement_portal",
+    broker=flask_app.config["CELERY_BROKER_URL"],
+    backend=flask_app.config["CELERY_RESULT_BACKEND"],
+    include=["tasks"],
+)
 celery.conf.update(
     timezone="Asia/Kolkata",
     task_serializer="json",
@@ -25,3 +30,8 @@ class FlaskTask(celery.Task):
 
 
 celery.Task = FlaskTask
+
+# Import task definitions when this module is loaded by the Celery worker.
+# Without this, ``celery -A celery_app.celery worker`` has no registration for
+# tasks declared in tasks.py.
+import tasks  # noqa: E402, F401
