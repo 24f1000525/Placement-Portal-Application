@@ -17,6 +17,9 @@ from controllers.models import (
     Application
 )
 from controllers.models import DriveEligibility, EligibleBranch
+from controllers.models import ExportJob
+from cache import delete_prefix, get as cache_get, set as cache_set
+
 
 
 class AdminResource(Resource):
@@ -175,6 +178,7 @@ class StudentProfileAPI(StudentResource):
             if data.get("dob"):
                 student.dob = date.fromisoformat(data["dob"])
             db.session.commit()
+            delete_prefix(f"dashboard:student:{student.id}:")
             return response_data({"message": "Student profile saved.", "student": student_data(student)}, 201 if is_new else 200)
         except (TypeError, ValueError):
             db.session.rollback()
@@ -202,6 +206,7 @@ class StudentResumeAPI(StudentResource):
         resume.save(os.path.join(upload_dir, filename))
         student.resume_link = f"/static/uploads/resumes/{filename}"
         db.session.commit()
+        delete_prefix(f"dashboard:student:{student.id}:")
         return response_data({"message": "Resume uploaded successfully.", "resume_link": student.resume_link})
 
 
@@ -214,6 +219,10 @@ class StudentDashboardAPI(StudentResource):
 
         search = request.args.get("search", "").strip()
         eligible_only = request.args.get("eligible_only", "false").lower() == "true"
+        cache_key = f"dashboard:student:{student.id}:{search}:{eligible_only}"
+        cached = cache_get(cache_key)
+        if cached:
+            return response_data(cached)
         drives = PlacementDrive.query.join(Company).options(
             joinedload(PlacementDrive.company),
             selectinload(PlacementDrive.applications),
@@ -237,14 +246,15 @@ class StudentDashboardAPI(StudentResource):
         applications = Application.query.filter_by(student_id=student.id).join(PlacementDrive).options(
             joinedload(Application.placement_drive).joinedload(PlacementDrive.company)
         ).order_by(Application.application_date.desc()).all()
-        return response_data({
+        payload = {
             "profile_complete": True,
             "student": student_data(student),
             "drives": drive_items,
             "applications": [application_data(application) for application in applications],
             "summary": {"open_drives": len(drive_items), "applications": len(applications), "selected": sum(item.status == "Selected" for item in applications)}
-        })
-
+        }
+        cache_set(cache_key, payload)
+        return response_data(payload)
 
 class StudentApplicationAPI(StudentResource):
 
@@ -271,7 +281,26 @@ class StudentApplicationAPI(StudentResource):
         application = Application(student_id=student.id, placement_drive_id=drive.id, application_date=date.today(), status="Applied")
         db.session.add(application)
         db.session.commit()
+        delete_prefix("dashboard:")
         return response_data({"message": "Application submitted successfully.", "application": application_data(application)}, 201)
+
+
+class StudentExportAPI(StudentResource):
+    def post(self):
+        if not Student.query.filter_by(user_id=current_user.id).first():
+            return response_data({"message": "Complete your profile before exporting history."}, 403)
+        job = ExportJob(user_id=current_user.id, export_type="student", status="Queued")
+        db.session.add(job); db.session.commit()
+        from tasks import generate_csv_export
+        generate_csv_export.delay(job.id)
+        return response_data({"message": "Your CSV export has been queued. You will receive an email when it is ready.", "job_id": job.id, "status": job.status}, 202)
+
+
+class StudentExportStatusAPI(StudentResource):
+    def get(self, job_id):
+        job = ExportJob.query.filter_by(id=job_id, user_id=current_user.id, export_type="student").first()
+        if not job: return response_data({"message": "Export job not found."}, 404)
+        return response_data({"id": job.id, "status": job.status, "file_path": job.file_path, "error": job.error})
 
 
 def company_dashboard_data(company):
@@ -346,6 +375,24 @@ class CompanyDashboardAPI(CompanyResource):
         return response_data(data)
 
 
+class CompanyExportAPI(CompanyResource):
+    def post(self):
+        if not Company.query.filter_by(user_id=current_user.id).first():
+            return response_data({"message": "Complete your company profile before exporting history."}, 403)
+        job = ExportJob(user_id=current_user.id, export_type="company", status="Queued")
+        db.session.add(job); db.session.commit()
+        from tasks import generate_csv_export
+        generate_csv_export.delay(job.id)
+        return response_data({"message": "Your CSV export has been queued. You will receive an email when it is ready.", "job_id": job.id, "status": job.status}, 202)
+
+
+class CompanyExportStatusAPI(CompanyResource):
+    def get(self, job_id):
+        job = ExportJob.query.filter_by(id=job_id, user_id=current_user.id, export_type="company").first()
+        if not job: return response_data({"message": "Export job not found."}, 404)
+        return response_data({"id": job.id, "status": job.status, "file_path": job.file_path, "error": job.error})
+
+
 class CompanyDriveAPI(CompanyResource):
 
     def post(self):
@@ -389,6 +436,7 @@ class CompanyDriveAPI(CompanyResource):
                 if str(branch).strip():
                     db.session.add(EligibleBranch(drive_eligibility_id=eligibility.id, branch_name=str(branch).strip()))
             db.session.commit()
+            delete_prefix("dashboard:")
             return response_data({"message": "Placement drive created successfully.", "drive": drive_data(drive)}, 201)
         except (TypeError, ValueError):
             db.session.rollback()
@@ -396,6 +444,63 @@ class CompanyDriveAPI(CompanyResource):
         except Exception:
             db.session.rollback()
             return response_data({"message": "Unable to create placement drive."}, 500)
+
+
+class CompanyDriveDetailAPI(CompanyResource):
+    def _get_drive(self, drive_id):
+        company = Company.query.filter_by(user_id=current_user.id).first()
+        if not company:
+            return None, None
+        drive = PlacementDrive.query.filter_by(id=drive_id, company_id=company.id).first()
+        return company, drive
+
+    def patch(self, drive_id):
+        company, drive = self._get_drive(drive_id)
+        if not company:
+            return response_data({"message": "Complete your company profile first."}, 403)
+        if not drive:
+            return response_data({"message": "Placement drive not found."}, 404)
+        data = request.get_json(silent=True) or {}
+        if data.get("action") == "close":
+            drive.status = "Closed"
+        else:
+            editable = {"job_title", "job_description", "location", "salary_package", "job_type"}
+            for field in editable:
+                if field in data:
+                    setattr(drive, field, str(data[field]).strip() or None)
+            if "vacancies" in data:
+                drive.vacancies = int(data["vacancies"])
+                if drive.vacancies < 1:
+                    return response_data({"message": "Vacancies must be at least one."}, 400)
+            if "application_deadline" in data:
+                drive.application_deadline = date.fromisoformat(data["application_deadline"])
+            if "interview_date" in data:
+                drive.interview_date = date.fromisoformat(data["interview_date"]) if data["interview_date"] else None
+        try:
+            db.session.commit()
+            delete_prefix("dashboard:")
+            return response_data({"message": "Placement drive closed." if data.get("action") == "close" else "Placement drive updated.", "drive": drive_data(drive)})
+        except (TypeError, ValueError):
+            db.session.rollback()
+            return response_data({"message": "Check the drive dates and vacancies."}, 400)
+        except Exception:
+            db.session.rollback()
+            return response_data({"message": "Unable to update placement drive."}, 500)
+
+    def delete(self, drive_id):
+        company, drive = self._get_drive(drive_id)
+        if not company:
+            return response_data({"message": "Complete your company profile first."}, 403)
+        if not drive:
+            return response_data({"message": "Placement drive not found."}, 404)
+        drive.status = "Closed"
+        try:
+            db.session.commit()
+            delete_prefix("dashboard:")
+            return response_data({"message": "Placement drive removed and closed."})
+        except Exception:
+            db.session.rollback()
+            return response_data({"message": "Unable to remove placement drive."}, 500)
 
 
 class CompanyApplicationAPI(CompanyResource):
@@ -421,6 +526,7 @@ class CompanyApplicationAPI(CompanyResource):
         application.remarks = data.get("remarks", application.remarks)
         try:
             db.session.commit()
+            delete_prefix("dashboard:")
             return response_data({"message": "Application status updated.", "application": application_data(application)})
         except Exception:
             db.session.rollback()
@@ -712,6 +818,19 @@ class AdminDriveAPI(AdminResource):
 
 class AdminStudentAPI(AdminResource):
 
+    def get(self, student_id):
+        student = Student.query.options(
+            joinedload(Student.user),
+            selectinload(Student.applications).joinedload(Application.placement_drive).joinedload(PlacementDrive.company)
+        ).get(student_id)
+        if not student:
+            return response_data({"message": "Student not found."}, 404)
+        applications = sorted(student.applications, key=lambda application: application.application_date, reverse=True)
+        return response_data({
+            "student": student_data(student),
+            "applications": [application_data(application) for application in applications]
+        })
+
     def patch(self, student_id):
         student = Student.query.get(student_id)
 
@@ -761,3 +880,8 @@ class AdminStudentAPI(AdminResource):
                 {"message": "Unable to update student."},
                 500
             )
+
+
+class AdminStudentApplicationHistoryAPI(AdminStudentAPI):
+    """Dedicated route used by the admin dashboard's student-history modal."""
+    pass

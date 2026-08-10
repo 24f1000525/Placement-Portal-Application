@@ -13,6 +13,9 @@ const loading = ref(true);
 const actionLoading = ref(false);
 const errorMessage = ref("");
 const selectedRecord = ref(null);
+const selectedStudentHistory = ref(null);
+const companySearch = ref("");
+const studentSearch = ref("");
 
 const dashboard = ref({
   summary: {
@@ -102,12 +105,31 @@ function closeDetails() {
   selectedRecord.value = null;
 }
 
+async function showStudentHistory(student) {
+  actionLoading.value = true;
+  errorMessage.value = "";
+  try {
+    const response = await fetch(`${API_BASE}/students/${student.id}/applications`, { headers: authHeaders() });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "Unable to load application history.");
+    selectedStudentHistory.value = data;
+  } catch (error) {
+    errorMessage.value = error.message;
+  } finally {
+    actionLoading.value = false;
+  }
+}
+
 async function fetchAdminDashboardData() {
   loading.value = true;
   errorMessage.value = "";
 
   try {
-    const response = await fetch(`${API_BASE}/dashboard`, {
+    const params = new URLSearchParams();
+    if (companySearch.value.trim()) params.set("company", companySearch.value.trim());
+    if (studentSearch.value.trim()) params.set("student", studentSearch.value.trim());
+    const query = params.toString();
+    const response = await fetch(`${API_BASE}/dashboard${query ? `?${query}` : ""}`, {
       method: "GET",
       headers: authHeaders()
     });
@@ -124,6 +146,16 @@ async function fetchAdminDashboardData() {
   } finally {
     loading.value = false;
   }
+}
+
+function clearCompanySearch() {
+  companySearch.value = "";
+  fetchAdminDashboardData();
+}
+
+function clearStudentSearch() {
+  studentSearch.value = "";
+  fetchAdminDashboardData();
 }
 
 async function runAction(resource, id, action, message) {
@@ -202,15 +234,6 @@ function blacklistCompany(company) {
   );
 }
 
-function approveDrive(drive) {
-  return runAction(
-    "drives",
-    drive.id,
-    "approve",
-    `Approve ${drive.job_title}?`
-  );
-}
-
 function removeDrive(drive) {
   return runAction(
     "drives",
@@ -259,9 +282,7 @@ onMounted(() => {
     <nav class="navbar navbar-dark bg-primary">
       <div class="container">
         <RouterLink class="navbar-brand fw-bold" to="/">
-          <span class="bg-white text-primary rounded px-2 py-1 me-2 small">
-            TN
-          </span>
+          <img class="me-2" src="/graduate-hat.png" alt="TalentNest logo" style="width:2rem;height:2rem;object-fit:contain">
           TalentNest
           <span class="fw-normal opacity-75">Admin</span>
         </RouterLink>
@@ -498,15 +519,7 @@ onMounted(() => {
 
                       <td class="text-end pe-3">
                         <button
-                          class="btn btn-sm btn-success"
-                          :disabled="actionLoading"
-                          @click="approveDrive(drive)"
-                        >
-                          Approve
-                        </button>
-
-                        <button
-                          class="btn btn-sm btn-outline-danger ms-1"
+                          class="btn btn-sm btn-outline-danger"
                           :disabled="actionLoading"
                           @click="removeDrive(drive)"
                         >
@@ -529,10 +542,14 @@ onMounted(() => {
 
         <section class="card border-0 shadow-sm mb-4">
           <div class="card-header bg-white py-3">
-            <h2 class="h5 mb-0">Manage companies</h2>
-            <small class="text-secondary">
-              Company profile and account status overview.
-            </small>
+            <div class="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
+              <div><h2 class="h5 mb-0">Manage companies</h2><small class="text-secondary">Company profile and account status overview.</small></div>
+              <form class="d-flex gap-2" @submit.prevent="fetchAdminDashboardData">
+                <input v-model="companySearch" class="form-control form-control-sm" aria-label="Search companies" placeholder="Search company or HR">
+                <button class="btn btn-sm btn-primary" type="submit">Search</button>
+                <button v-if="companySearch" class="btn btn-sm btn-outline-secondary" type="button" @click="clearCompanySearch">Clear</button>
+              </form>
+            </div>
           </div>
 
           <div class="table-responsive">
@@ -581,7 +598,7 @@ onMounted(() => {
                       class="btn btn-sm btn-outline-secondary"
                       @click="showDetails('Company Details', company)"
                     >
-                      View
+                      Profile
                     </button>
 
                     <button
@@ -624,10 +641,14 @@ onMounted(() => {
 
         <section class="card border-0 shadow-sm mb-4">
           <div class="card-header bg-white py-3">
-            <h2 class="h5 mb-0">Manage students</h2>
-            <small class="text-secondary">
-              Student profile and account status overview.
-            </small>
+            <div class="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
+              <div><h2 class="h5 mb-0">Manage students</h2><small class="text-secondary">Student profile and account status overview.</small></div>
+              <form class="d-flex gap-2" @submit.prevent="fetchAdminDashboardData">
+                <input v-model="studentSearch" class="form-control form-control-sm" aria-label="Search students" placeholder="Search student, roll no.">
+                <button class="btn btn-sm btn-primary" type="submit">Search</button>
+                <button v-if="studentSearch" class="btn btn-sm btn-outline-secondary" type="button" @click="clearStudentSearch">Clear</button>
+              </form>
+            </div>
           </div>
 
           <div class="table-responsive">
@@ -677,9 +698,17 @@ onMounted(() => {
                   <td class="text-end pe-3">
                     <button
                       class="btn btn-sm btn-outline-secondary"
-                      @click="showDetails('Student Details', student)"
+                      @click="showDetails('Student Profile', student)"
                     >
-                      View
+                      Profile
+                    </button>
+
+                    <button
+                      class="btn btn-sm btn-outline-primary ms-1"
+                      :disabled="actionLoading"
+                      @click="showStudentHistory(student)"
+                    >
+                      History
                     </button>
 
                     <button
@@ -825,6 +854,14 @@ onMounted(() => {
           </div>
         </div>
       </div>
+    </div>
+
+    <div v-if="selectedStudentHistory" class="modal d-block" style="background-color: rgba(0, 0, 0, 0.5)">
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><div><h2 class="modal-title h5 mb-0">Application history</h2><small class="text-secondary">{{ selectedStudentHistory.student.name }} · {{ selectedStudentHistory.student.roll_number }}</small></div><button class="btn-close" @click="selectedStudentHistory = null"></button></div>
+        <div class="modal-body p-0"><div class="table-responsive"><table class="table align-middle mb-0"><thead class="table-light"><tr><th class="ps-3">Drive</th><th>Company</th><th>Applied on</th><th>Status</th><th class="pe-3">Remarks</th></tr></thead><tbody><tr v-for="application in selectedStudentHistory.applications" :key="application.id"><td class="ps-3">{{ application.job_title }}</td><td>{{ application.company_name }}</td><td>{{ formatDate(application.application_date) }}</td><td><span class="badge" :class="badgeClass(application.status)">{{ application.status }}</span></td><td class="pe-3">{{ application.remarks || '-' }}</td></tr><tr v-if="!selectedStudentHistory.applications.length"><td colspan="5" class="text-center text-secondary py-4">No application history found.</td></tr></tbody></table></div></div>
+        <div class="modal-footer"><button class="btn btn-secondary" @click="selectedStudentHistory = null">Close</button></div>
+      </div></div>
     </div>
   </div>
 </template>

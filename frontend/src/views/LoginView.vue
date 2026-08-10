@@ -78,7 +78,7 @@ async function login(){
 <div class="hero-gradient min-vh-100 d-flex flex-column">
   <nav class="navbar bg-white border-bottom">
       <div class="container py-1">
-        <RouterLink to="/" class="navbar-brand fw-bold text-primary"><span class="brand-box me-2">TN</span>TalentNest</RouterLink>
+        <RouterLink to="/" class="navbar-brand fw-bold text-primary"><img class="me-2" src="/graduate-hat.png" alt="TalentNest logo" style="width:2rem;height:2rem;object-fit:contain">TalentNest</RouterLink>
         <RouterLink to="/" class="btn btn-sm btn-outline-primary ms-auto">← Back to home</RouterLink>
       </div>
     </nav>

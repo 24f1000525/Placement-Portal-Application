@@ -102,6 +102,16 @@ class Application(db.Model):
     application_date = db.Column(db.Date, nullable=False)
     status = db.Column(db.String(20), default='Applied')  # Applied, Shortlisted, Rejected, Selected
     remarks = db.Column(db.Text, nullable=True)  # Optional field for remarks or feedback
-    
-    
+
+
+class ExportJob(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    export_type = db.Column(db.String(30), nullable=False)
+    status = db.Column(db.String(20), nullable=False, default='Queued')
+    file_path = db.Column(db.String(255), nullable=True)
+    error = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())
+    completed_at = db.Column(db.DateTime, nullable=True)
+    user = db.relationship('User', backref='export_jobs')
     

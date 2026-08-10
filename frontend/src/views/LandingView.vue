@@ -6,7 +6,7 @@ import { RouterLink,RouterView } from 'vue-router'
 <template>
  <nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top">
    <div class="container py-1">
-        <a class="navbar-brand fw-bold text-primary" href="#"><span class="brand-box me-2">TN</span>TalentNest</a>
+        <a class="navbar-brand fw-bold text-primary" href="#"><img class="me-2" src="/graduate-hat.png" alt="TalentNest logo" style="width:2rem;height:2rem;object-fit:contain">TalentNest</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar"><span class="navbar-toggler-icon"></span></button>
         <div id="navbar" class="collapse navbar-collapse">
           <ul class="navbar-nav mx-auto mb-2 mb-lg-0">

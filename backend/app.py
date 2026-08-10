@@ -68,10 +68,15 @@ api.add_resource(
     AdminStudentAPI,
     "/admin/students/<int:student_id>"
 )
+api.add_resource(
+    AdminStudentApplicationHistoryAPI,
+    "/admin/students/<int:student_id>/applications"
+)
 
 api.add_resource(CompanyProfileAPI, "/company/profile")
 api.add_resource(CompanyDashboardAPI, "/company/dashboard")
 api.add_resource(CompanyDriveAPI, "/company/drives")
+api.add_resource(CompanyDriveDetailAPI, "/company/drives/<int:drive_id>")
 api.add_resource(
     CompanyApplicationAPI,
     "/company/applications/<int:application_id>"
@@ -81,6 +86,10 @@ api.add_resource(StudentProfileAPI, "/student/profile")
 api.add_resource(StudentResumeAPI, "/student/resume")
 api.add_resource(StudentDashboardAPI, "/student/dashboard")
 api.add_resource(StudentApplicationAPI, "/student/drives/<int:drive_id>/apply")
+api.add_resource(StudentExportAPI, "/student/exports")
+api.add_resource(StudentExportStatusAPI, "/student/exports/<int:job_id>")
+api.add_resource(CompanyExportAPI, "/company/exports")
+api.add_resource(CompanyExportStatusAPI, "/company/exports/<int:job_id>")
 
 if __name__ == '__main__':
     app.run(debug=True)
